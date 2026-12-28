@@ -684,6 +684,13 @@ export class Renderer3D {
       col[b] = cr * 0.3; col[b + 1] = cg * 0.3; col[b + 2] = cb * 0.3;
       col[b + 3] = cr; col[b + 4] = cg; col[b + 5] = cb;
     }
+    const floatCount = count * 6;
+    if (typeof this._rayPosAttr.clearUpdateRanges === "function") {
+      this._rayPosAttr.clearUpdateRanges();
+      this._rayPosAttr.addUpdateRange(0, floatCount);
+      this._rayColAttr.clearUpdateRanges();
+      this._rayColAttr.addUpdateRange(0, floatCount);
+    }
     this._rayPosAttr.needsUpdate = true;
     this._rayColAttr.needsUpdate = true;
     this.rayLines.geometry.setDrawRange(0, count * 2);
