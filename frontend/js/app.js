@@ -395,6 +395,18 @@ class StudioApp {
 
   _applyFrame(frame) {
     if (!frame) return;
+    // Coalesce burst WebSocket frames to at most one renderer + DOM update per paint
+    this._pendingFrame = frame;
+    if (this._frameRafId) return;
+    this._frameRafId = window.requestAnimationFrame(() => {
+      this._frameRafId = 0;
+      const latest = this._pendingFrame;
+      this._pendingFrame = null;
+      if (latest) this._commitFrame(latest);
+    });
+  }
+
+  _commitFrame(frame) {
     const isBoard = frame.category === "board_game";
     this.viewport3d.classList.toggle("hidden", isBoard);
     this.viewport2d.classList.toggle("hidden", !isBoard);
