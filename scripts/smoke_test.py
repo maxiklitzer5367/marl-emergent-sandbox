@@ -28,12 +28,12 @@ def run_smoke_test() -> None:
     for required in ("hide_and_seek", "squid_game", "board_chess", "board_battleship"):
         assert required in names, f"Missing plugin: {required}"
 
-    print("[2/5] Verifying zero-cheating contracts & render frames for all 4 modules ...")
+    print("[2/5] Verifying observation contracts & render frames for all 4 modules ...")
     cm = ConfigManager(ROOT)
     for env_name in ("hide_and_seek", "squid_game", "board_chess", "board_battleship"):
         env = REGISTRY.create(env_name, config=cm.get_scenario_dict(env_name), seed=123)
         obs, _ = env.reset(seed=123)
-        env.validate_zero_cheating_contract(obs)
+        env.validate_observations(obs)
         acts = {
             aid: env.get_action_spec(aid).sample(env.rng, obs[aid].action_mask)
             for aid in obs

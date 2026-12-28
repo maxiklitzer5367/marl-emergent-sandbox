@@ -139,12 +139,12 @@ def create_app() -> FastAPI:
         metrics: MetricsHub = app.state.metrics
         await ws_mgr.connect(websocket)
         try:
-            # Send immediate initial snapshot on connect
-            await ws_mgr.broadcast_json("status", engine.get_status())
+            # Send immediate initial snapshot only to the newly connected client
+            await ws_mgr.send_json(websocket, "status", engine.get_status())
             frame = await asyncio.to_thread(engine.get_live_frame_dict)
             if frame is not None:
-                await ws_mgr.broadcast_json("frame", frame)
-            await ws_mgr.broadcast_json("telemetry", metrics.get_dashboard_snapshot())
+                await ws_mgr.send_json(websocket, "frame", frame)
+            await ws_mgr.send_json(websocket, "telemetry", metrics.get_dashboard_snapshot())
 
             while True:
                 raw = await websocket.receive_text()

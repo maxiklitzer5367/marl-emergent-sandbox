@@ -104,18 +104,31 @@ class MultiAgentRolloutBuffer:
         if self.ptr >= self.rollout_steps:
             raise RuntimeError("RolloutBuffer overflow: call reset() after PPO update.")
         idx = self.ptr
-        self.vectors[idx] = np.stack([o.vector for o in obs_list], axis=0)
-        if self.spatial is not None:
-            self.spatial[idx] = np.stack([o.spatial for o in obs_list if o.spatial is not None], axis=0)
-        if self.entities is not None and self.entity_masks is not None:
-            self.entities[idx] = np.stack([o.entities for o in obs_list if o.entities is not None], axis=0)
-            self.entity_masks[idx] = np.stack(
-                [o.entity_mask for o in obs_list if o.entity_mask is not None], axis=0
-            )
-        if self.action_masks is not None:
-            self.action_masks[idx] = np.stack(
-                [o.action_mask for o in obs_list if o.action_mask is not None], axis=0
-            )
+        if len(obs_list) == 1:
+            o0 = obs_list[0]
+            self.vectors[idx, 0] = o0.vector
+            if self.spatial is not None and o0.spatial is not None:
+                self.spatial[idx, 0] = o0.spatial
+            if self.entities is not None and self.entity_masks is not None:
+                if o0.entities is not None:
+                    self.entities[idx, 0] = o0.entities
+                if o0.entity_mask is not None:
+                    self.entity_masks[idx, 0] = o0.entity_mask
+            if self.action_masks is not None and o0.action_mask is not None:
+                self.action_masks[idx, 0] = o0.action_mask
+        else:
+            self.vectors[idx] = np.stack([o.vector for o in obs_list], axis=0)
+            if self.spatial is not None:
+                self.spatial[idx] = np.stack([o.spatial for o in obs_list if o.spatial is not None], axis=0)
+            if self.entities is not None and self.entity_masks is not None:
+                self.entities[idx] = np.stack([o.entities for o in obs_list if o.entities is not None], axis=0)
+                self.entity_masks[idx] = np.stack(
+                    [o.entity_mask for o in obs_list if o.entity_mask is not None], axis=0
+                )
+            if self.action_masks is not None:
+                self.action_masks[idx] = np.stack(
+                    [o.action_mask for o in obs_list if o.action_mask is not None], axis=0
+                )
         if self.global_states is not None and global_states is not None:
             self.global_states[idx] = global_states
 
@@ -171,21 +184,24 @@ class MultiAgentRolloutBuffer:
         last_gae = np.zeros(self.batch_streams, dtype=np.float32)
         next_values = np.asarray(last_values, dtype=np.float32)
         ext_dones = np.asarray(last_dones, dtype=np.float32)
+        last_active_val = next_values.copy()
 
         for t in reversed(range(steps)):
+            active = self.active_masks[t]
+            is_active = active > 0.5
             if t < steps - 1:
-                nv = self.values[t + 1]
+                nv = last_active_val
                 nnt = 1.0 - self.dones[t]
             else:
                 nv = next_values
                 nnt = 1.0 - np.maximum(self.dones[t], ext_dones)
 
-            active = self.active_masks[t]
             delta = self.rewards[t] + gamma * nv * nnt - self.values[t]
             gae_candidate = delta + gamma * gae_lambda * nnt * last_gae
-            last_gae = np.where(active > 0.5, gae_candidate, last_gae)
-            self.advantages[t] = np.where(active > 0.5, last_gae, 0.0)
+            last_gae = np.where(is_active, gae_candidate, last_gae)
+            self.advantages[t] = np.where(is_active, last_gae, 0.0)
             self.returns[t] = self.advantages[t] + self.values[t]
+            last_active_val = np.where(is_active, self.values[t], last_active_val)
 
         if normalize:
             valid_adv = self.advantages[:steps][self.active_masks[:steps] > 0.5]

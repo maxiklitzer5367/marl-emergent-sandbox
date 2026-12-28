@@ -1,4 +1,4 @@
-﻿"""Parallel Welford observation normalizers and discounted reward scalers."""
+"""Parallel Welford observation normalizers and discounted reward scalers."""
 
 from __future__ import annotations
 
@@ -22,6 +22,12 @@ class RunningMeanStd:
         self.mean = np.zeros(self.shape, dtype=np.float64)
         self.var = np.ones(self.shape, dtype=np.float64)
         self.count = float(epsilon)
+        self._mean_f32 = np.zeros(self.shape, dtype=np.float32)
+        self._inv_std_f32 = np.ones(self.shape, dtype=np.float32)
+
+    def _sync_f32_cache(self) -> None:
+        self._mean_f32 = self.mean.astype(np.float32)
+        self._inv_std_f32 = (1.0 / np.sqrt(self.var + 1e-8)).astype(np.float32)
 
     def update(self, x: np.ndarray) -> None:
         arr = np.asarray(x, dtype=np.float64)
@@ -57,6 +63,7 @@ class RunningMeanStd:
         self.mean = new_mean
         self.var = np.maximum(m2 / total_count, 1e-8)
         self.count = total_count
+        self._sync_f32_cache()
 
     def merge(self, other: "RunningMeanStd") -> None:
         if other.shape != self.shape:
@@ -67,12 +74,11 @@ class RunningMeanStd:
 
     def normalize(self, x: np.ndarray, clip: Optional[float] = None) -> np.ndarray:
         arr = np.asarray(x, dtype=np.float32)
-        denom = np.sqrt(self.var + 1e-8).astype(np.float32)
-        out = (arr - self.mean.astype(np.float32)) / denom
+        out = (arr - self._mean_f32) * self._inv_std_f32
         limit = self.clip_value if clip is None else float(clip)
         if limit > 0.0:
-            out = np.clip(out, -limit, limit)
-        return np.nan_to_num(out, nan=0.0, posinf=limit, neginf=-limit).astype(np.float32)
+            np.clip(out, -limit, limit, out=out)
+        return np.nan_to_num(out, nan=0.0, posinf=limit, neginf=-limit, copy=False).astype(np.float32)
 
     def denormalize(self, x: np.ndarray) -> np.ndarray:
         arr = np.asarray(x, dtype=np.float32)
@@ -96,6 +102,7 @@ class RunningMeanStd:
         self.mean = np.asarray(state["mean"], dtype=np.float64).reshape(self.shape)
         self.var = np.asarray(state["var"], dtype=np.float64).reshape(self.shape)
         self.count = float(state["count"])
+        self._sync_f32_cache()
 
 
 class RewardNormalizer:

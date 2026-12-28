@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import weakref
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import mujoco
@@ -15,6 +16,58 @@ from core.types import RenderGeom, RenderRay
 #   1 = agent bodies & limbs
 #   2 = visual-only markers (finish lines, lock halos - excluded from raycasts)
 RAYCAST_GEOM_GROUPS = np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8)
+
+# Lightweight integer category codes for zero-allocation raycast classification
+_CAT_STATIC = 0
+_CAT_MOVABLE = 1
+_CAT_RAMP = 2
+_CAT_AGENT = 3
+_CAT_NAMES = ("static", "movable", "ramp", "agent")
+# Collision-free cache keyed by the live MjModel object (auto-evicted on GC).
+# Never key by id(obj) alone because Python reuses addresses after _rebuild_world().
+_MODEL_CAT_CACHE: "weakref.WeakKeyDictionary[Any, Tuple[int, Dict[str, Dict[str, Any]], List[int]]]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _build_geom_cat_table(
+    model: mujoco.MjModel,
+    geom_meta: Dict[str, Dict[str, Any]],
+) -> List[int]:
+    ngeom = int(model.ngeom)
+    table = [_CAT_STATIC] * ngeom
+    for gid in range(ngeom):
+        g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, gid)
+        meta = geom_meta.get(g_name)
+        if not meta:
+            continue
+        cat = str(meta.get("category", "static"))
+        if meta.get("is_dynamic", False) and cat in ("movable", "box"):
+            table[gid] = _CAT_MOVABLE
+        elif cat == "ramp":
+            table[gid] = _CAT_RAMP
+        elif cat in ("agent", "limb"):
+            table[gid] = _CAT_AGENT
+    return table
+
+
+def _get_geom_cat_table(
+    model: mujoco.MjModel,
+    geom_meta: Dict[str, Dict[str, Any]],
+) -> List[int]:
+    """Returns a collision-free geom_id -> category_code mapping without C-string lookups per ray."""
+    ngeom = int(model.ngeom)
+    try:
+        cached = _MODEL_CAT_CACHE.get(model)
+        if cached is not None and cached[0] == ngeom and cached[1] is geom_meta:
+            return cached[2]
+        table = _build_geom_cat_table(model, geom_meta)
+        _MODEL_CAT_CACHE[model] = (ngeom, geom_meta, table)
+        return table
+    except TypeError:
+        # C-extension MjModel builds that do not support weak references fall back safely.
+        return _build_geom_cat_table(model, geom_meta)
+
 
 _GEOM_TYPE_MAP = {
     int(mujoco.mjtGeom.mjGEOM_PLANE): "plane",
@@ -145,38 +198,61 @@ def cast_ray_fan(
     else:
         angles = yaw + np.linspace(-0.5 * fov_rad, 0.5 * fov_rad, num_rays)
 
-    orig_f64 = np.asarray(origin, dtype=np.float64)
+    orig_f64 = np.ascontiguousarray(origin, dtype=np.float64).reshape(3)
+    direction = np.zeros(3, dtype=np.float64)
+    geomid_out = np.array([-1], dtype=np.int32)
+    inv_max_dist = 1.0 / max(1e-4, max_dist)
+    body_exc = int(body_exclude)
+    cat_table = _get_geom_cat_table(model, geom_meta)
+    n_table = len(cat_table)
+
     for i, ang in enumerate(angles):
-        direction = np.array([math.cos(ang), math.sin(ang), 0.0], dtype=np.float64)
-        dist, hit_gid = cast_single_ray(
-            model,
-            data,
-            orig_f64,
-            direction,
-            max_dist=max_dist,
-            body_exclude=body_exclude,
+        ca = math.cos(float(ang))
+        sa = math.sin(float(ang))
+        direction[0] = ca
+        direction[1] = sa
+        direction[2] = 0.0
+        geomid_out[0] = -1
+        dist = float(
+            mujoco.mj_ray(
+                model,
+                data,
+                orig_f64,
+                direction,
+                RAYCAST_GEOM_GROUPS,
+                1,
+                body_exc,
+                geomid_out,
+            )
         )
-        feats[i, 0] = float(dist / max(1e-4, max_dist))
+        if dist < 0.0 or dist > max_dist:
+            dist = max_dist
+            hit_gid = -1
+        else:
+            hit_gid = int(geomid_out[0])
+
+        feats[i, 0] = float(dist * inv_max_dist)
         hit_type = "none"
-        if hit_gid >= 0:
-            g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, hit_gid)
-            meta = geom_meta.get(g_name, {})
-            cat = str(meta.get("category", "static"))
-            hit_type = cat
-            if meta.get("is_dynamic", False) and cat in ("movable", "box"):
+        if 0 <= hit_gid < n_table:
+            code = cat_table[hit_gid]
+            hit_type = _CAT_NAMES[code]
+            if code == _CAT_MOVABLE:
                 feats[i, 1] = 1.0
-            elif cat == "ramp":
+            elif code == _CAT_RAMP:
                 feats[i, 2] = 1.0
-            elif cat in ("agent", "limb"):
+            elif code == _CAT_AGENT:
                 feats[i, 3] = 1.0
 
         if record_visual:
-            hit_pos = orig_f64 + direction * dist
             visual_rays.append(
                 RenderRay(
                     agent_id=agent_id,
                     origin=(float(orig_f64[0]), float(orig_f64[1]), float(orig_f64[2])),
-                    hit_pos=(float(hit_pos[0]), float(hit_pos[1]), float(hit_pos[2])),
+                    hit_pos=(
+                        float(orig_f64[0] + ca * dist),
+                        float(orig_f64[1] + sa * dist),
+                        float(orig_f64[2]),
+                    ),
                     hit_type=hit_type,
                     distance=float(dist),
                     max_distance=float(max_dist),

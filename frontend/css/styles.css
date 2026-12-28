@@ -1,44 +1,42 @@
 /* =====================================================================
-   MARL Studio – ruhiges, flaches Dark-UI
-   Eine Akzentfarbe, neutrale Flächen, 1px-Rahmen, kaum Effekte.
+   MARL Studio – modernes, klares Dark-UI
    ===================================================================== */
 
 :root {
   /* Flächen */
-  --bg: #0a0b0d;
-  --surface: #101216;
-  --surface-2: #15181d;
-  --surface-3: #1b1f25;
-  --surface-glass: rgba(10, 11, 13, 0.82);
+  --bg: #08090c;
+  --surface: #0e1015;
+  --surface-2: #14171f;
+  --surface-3: #1b1f2a;
+  --surface-glass: rgba(8, 9, 12, 0.86);
 
   /* Rahmen */
-  --border: #22262d;
-  --border-2: #2f343d;
-  --border-hi: #4a5260;
+  --border: #1e222e;
+  --border-2: #2a3040;
+  --border-hi: #444d66;
 
   /* Text */
-  --text: #e6e8eb;
-  --text-2: #a0a6b0;
-  --text-3: #6d7480;
+  --text: #eef0f4;
+  --text-2: #9ba3b4;
+  --text-3: #646c7d;
 
-  /* Akzent + Status
-     (Alte Variablennamen bleiben bestehen, falls das JS sie ausliest) */
-  --accent: #6b9bff;
-  --accent-soft: rgba(107, 155, 255, 0.12);
-  --accent-line: rgba(107, 155, 255, 0.40);
-  --on-accent: #07090d;
+  /* Akzent + Status */
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --accent-line: rgba(56, 189, 248, 0.38);
+  --on-accent: #041018;
 
   --cyan: var(--accent);
-  --blue: #5b8def;
-  --indigo: #7c83ff;
+  --blue: #60a5fa;
+  --indigo: #818cf8;
   --violet: #a78bfa;
-  --emerald: #3ecf8e;
-  --amber: #f5a524;
-  --rose: #f0566a;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --rose: #fb7185;
 
-  --radius: 12px;
-  --radius-sm: 7px;
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
 
   --font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;

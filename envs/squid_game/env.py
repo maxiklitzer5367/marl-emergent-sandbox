@@ -1,4 +1,4 @@
-"""Custom Squid Game & Morphology MARL Environment (MuJoCo, Zero-Cheating)."""
+"""Custom Squid Game & Morphology MARL Environment (MuJoCo)."""
 
 from __future__ import annotations
 
@@ -415,7 +415,6 @@ class SquidGameMorphologyEnv(MARLEnvironment):
                 self._red_grace_counter -= 1
         else:
             self._red_grace_counter = 0
-        self._upside_down_streak: Dict[str, int] = {aid: 0 for aid in self._agent_ids}
 
         rewards: Dict[str, float] = {}
         terminated: Dict[str, bool] = {}

@@ -252,11 +252,21 @@ function _buildCachedWedgeRamp(hl, hw, run, rise, deckTex) {
 }
 
 function _disposeObjectTree(root) {
+  const seenGeo = new Set();
+  const seenMat = new Set();
   root.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
+    if (obj.geometry && !seenGeo.has(obj.geometry)) {
+      seenGeo.add(obj.geometry);
+      obj.geometry.dispose();
+    }
     if (obj.material) {
-      if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-      else obj.material.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m && !seenMat.has(m)) {
+          seenMat.add(m);
+          m.dispose();
+        }
+      }
     }
   });
 }
@@ -383,6 +393,11 @@ export class Renderer3D {
   _animate() {
     this._rafId = window.requestAnimationFrame(() => this._animate());
     if (!this.ready) return;
+    // Skip GPU/CPU render work when tab is backgrounded or 3D viewport is hidden (e.g. Home / 2D board games)
+    if (document.hidden || this.container.classList.contains("hidden") || this.container.clientWidth === 0) {
+      this._lastAnimMs = performance.now();
+      return;
+    }
 
     const now = performance.now();
     const dt = Math.min(0.05, Math.max(0.001, (now - this._lastAnimMs) / 1000));
@@ -683,6 +698,13 @@ export class Renderer3D {
       else if (r.ht === "ramp") { cr = 0.16; cg = 0.96; cb = 0.68; }
       col[b] = cr * 0.3; col[b + 1] = cg * 0.3; col[b + 2] = cb * 0.3;
       col[b + 3] = cr; col[b + 4] = cg; col[b + 5] = cb;
+    }
+    const floatCount = count * 6;
+    if (typeof this._rayPosAttr.clearUpdateRanges === "function") {
+      this._rayPosAttr.clearUpdateRanges();
+      this._rayPosAttr.addUpdateRange(0, floatCount);
+      this._rayColAttr.clearUpdateRanges();
+      this._rayColAttr.addUpdateRange(0, floatCount);
     }
     this._rayPosAttr.needsUpdate = true;
     this._rayColAttr.needsUpdate = true;

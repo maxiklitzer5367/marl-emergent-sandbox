@@ -307,8 +307,11 @@ class ChessEnv(MARLEnvironment):
         cap_val = 0.0
         if move is not None:
             if self.board.is_capture(move):
-                cap_piece = self.board.piece_at(move.to_square)
-                cap_val = _PIECE_VALUES.get(cap_piece.piece_type, 1.0) if cap_piece else 1.0
+                if self.board.is_en_passant(move):
+                    cap_val = _PIECE_VALUES.get(chess.PAWN, 1.0)
+                else:
+                    cap_piece = self.board.piece_at(move.to_square)
+                    cap_val = _PIECE_VALUES.get(cap_piece.piece_type, 1.0) if cap_piece else 1.0
             san = self.board.san(move)
             self.board.push(move)
             self._last_move = move

@@ -229,7 +229,11 @@ class PolicyGroupTrainer:
                 epoch_kls.append(float(approx_kl))
                 clip_fracs.append(float(clip_frac))
 
-            if epoch_kls and float(np.mean(epoch_kls)) > (self.ppo_cfg.target_kl * 1.5):
+                if self.ppo_cfg.target_kl > 0.0 and approx_kl > (self.ppo_cfg.target_kl * 2.5):
+                    early_stopped = True
+                    break
+
+            if early_stopped or (epoch_kls and float(np.mean(epoch_kls)) > (self.ppo_cfg.target_kl * 1.5)):
                 early_stopped = True
                 break
 

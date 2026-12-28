@@ -277,16 +277,16 @@ def generate_hide_and_seek_arena(
 
     # Movable climbable ramps (tilted solid deck + back support wedge block)
     for i in range(num_ramps):
-        slope_deg = 24.0
+        slope_deg = 22.0
         slope_rad = math.radians(slope_deg)
         hl = 1.55
-        hw = 0.68
+        hw = 0.72
         ht = 0.08
-        # Compute slab center height so low lip top surface kisses floor z = 0 smoothly
-        deck_z = hl * math.sin(slope_rad) - ht * math.cos(slope_rad)
-        top_z = 2.0 * hl * math.sin(slope_rad)
-        support_hz = max(0.15, 0.5 * (top_z - 0.14))
-        support_hx = 0.36
+        # Lowest corner of tilted slab sits cleanly at z = 0 (deck_z = hl*sin + ht*cos)
+        deck_z = hl * math.sin(slope_rad) + ht * math.cos(slope_rad)
+        top_z = deck_z + hl * math.sin(slope_rad)
+        support_hz = max(0.15, 0.5 * (top_z - ht))
+        support_hx = 0.42
         support_x = hl * math.cos(slope_rad) - support_hx
 
         radius = math.hypot(hl, hw)
@@ -296,14 +296,14 @@ def generate_hide_and_seek_arena(
         placed.append((x, y, radius))
         ramp_body_names.append(b_name)
         movable_body_names.append(b_name)
-        initial_poses[b_name] = (x, y, 0.02, math.radians(yaw_deg))
+        initial_poses[b_name] = (x, y, 0.004, math.radians(yaw_deg))
         xml_parts.append(
-            f'    <body name="{b_name}" pos="{x:.3f} {y:.3f} 0.020" euler="0 0 {yaw_deg:.2f}">\n'
+            f'    <body name="{b_name}" pos="{x:.3f} {y:.3f} 0.004" euler="0 0 {yaw_deg:.2f}">\n'
             f'      <freejoint name="{b_name}_fj"/>\n'
             f'      <geom name="ramp_deck_{i}" type="box" pos="0 0 {deck_z:.3f}" euler="0 {-slope_deg:.2f} 0" '
-            f'size="{hl:.3f} {hw:.3f} {ht:.3f}" mass="3.8" friction="0.9 0.03 0.01" rgba="0.16 0.84 0.72 1" group="0"/>\n'
+            f'size="{hl:.3f} {hw:.3f} {ht:.3f}" mass="3.2" friction="0.92 0.03 0.01" rgba="0.16 0.84 0.72 1" group="0"/>\n'
             f'      <geom name="ramp_sup_{i}" type="box" pos="{support_x:.3f} 0 {support_hz:.3f}" '
-            f'size="{support_hx:.3f} {hw * 0.94:.3f} {support_hz:.3f}" mass="2.2" friction="0.7 0.03 0.01" rgba="0.11 0.56 0.52 1" group="0"/>\n'
+            f'size="{support_hx:.3f} {hw * 0.96:.3f} {support_hz:.3f}" mass="4.0" friction="0.82 0.04 0.01" rgba="0.11 0.56 0.52 1" group="0"/>\n'
             f'    </body>'
         )
         geom_meta[f"ramp_deck_{i}"] = {
@@ -321,7 +321,8 @@ def generate_hide_and_seek_arena(
 
     # Agents: Hiders spawn on positive-Y side, Seekers on negative-Y side (randomized within zones)
     agent_r = 0.44
-    agent_z = 0.52
+    agent_half_len = 0.14
+    agent_z = agent_r + agent_half_len + 0.005  # Exact capsule bottom clearance above z = 0 floor
     hider_body_names: List[str] = []
     seeker_body_names: List[str] = []
 
