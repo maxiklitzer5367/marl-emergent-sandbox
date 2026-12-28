@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MARL Studio – Multi-Agent-Reinforcement-Learning-Sandbox mit 3D-Physik, Morphologie-Challenges und Brettspielen." />
+  <meta name="theme-color" content="#0a0b0d" />
+  <meta name="color-scheme" content="dark" />
+  <title>MARL Studio · KI-Trainingszentrale</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236b9bff'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%2307090d'/%3E%3Ccircle cx='21' cy='10' r='3' fill='%2307090d'/%3E%3Ccircle cx='21' cy='22' r='3' fill='%2307090d'/%3E%3Cpath d='M11 16 21 10M11 16 21 22' stroke='%2307090d' stroke-width='2'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/static/css/styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ======================== HAUPTMENÜ ======================== -->
+  <div id="home-view" class="home-view">
+    <header class="home-nav">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="7" cy="12" r="2.5" />
+            <circle cx="17" cy="7" r="2.5" />
+            <circle cx="17" cy="17" r="2.5" />
+            <path d="M9.4 10.9 14.6 8.1M9.4 13.1l5.2 2.8" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">MARL Studio</div>
+          <div class="brand-tagline">Emergente Multi-Agent KI-Sandbox</div>
+        </div>
+      </div>
+
+      <div class="home-nav-right">
+        <div class="sys-pill" id="home-sys-pill">CPU --% · RAM --%</div>
+        <div class="ws-chip">
+          <span id="ws-dot-home" class="dot offline"></span>
+          <span id="ws-label-home">Verbinde…</span>
+        </div>
+        <button id="btn-resume-studio" class="btn btn-primary">Aktives Studio öffnen →</button>
+      </div>
+    </header>
+
+    <main class="home-container">
+
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="hero-kicker">Zero-Cheating · Keine LLMs · Echtes Lernen</div>
+          <h1>Deine KI-Trainingszentrale</h1>
+          <p>
+            Beobachte, teste und trainiere eigenständige Reinforcement-Learning-Agenten über
+            3D-Physik, Morphologie-Challenges und klassische Denkspiele. Alle Fortschritte,
+            Elo-Wertungen und Checkpoints bleiben automatisch erhalten.
+          </p>
+        </div>
+        <div class="hero-controls">
+          <span class="micro-label">Energie- &amp; Trainingsmodus</span>
+          <div class="mode-pills" id="home-mode-pills">
+            <button class="pill-btn" data-mode="paused">Ruhe (Idle)</button>
+            <button class="pill-btn eco" data-mode="eco_turbo">Eco sparen</button>
+            <button class="pill-btn" data-mode="live_sync">Live</button>
+            <button class="pill-btn turbo" data-mode="headless_turbo">Turbo</button>
+          </div>
+          <button id="btn-refresh-overview" class="btn btn-ghost btn-sm">↻ Übersicht aktualisieren</button>
+        </div>
+      </section>
+
+      <section class="modules-section">
+        <div class="section-head">
+          <h2>KI-Module &amp; Lernstand</h2>
+          <span class="section-sub">Wähle ein Spiel zum Zusehen, effizienten Training oder Greedy-Test</span>
+        </div>
+        <div id="home-modules-grid" class="modules-grid"></div>
+      </section>
+
+      <section class="ranking-section">
+        <div class="section-head">
+          <h2>Globale Agenten-Rangliste</h2>
+          <span class="section-sub">Stärkste trainierte Agenten über alle Spiele hinweg</span>
+        </div>
+        <div class="card table-card">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Agent / Gruppe</th>
+                <th>Modul</th>
+                <th>Elo</th>
+                <th>Win-Rate</th>
+                <th>Spiele</th>
+                <th>Ø Reward</th>
+                <th>Gen</th>
+              </tr>
+            </thead>
+            <tbody id="home-leaderboard-body">
+              <tr><td colspan="8" class="empty-cell">Lade Agenten…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================== STUDIO ======================== -->
+  <div id="studio-view" class="studio-view hidden">
+    <header class="studio-topbar">
+      <div class="topbar-left">
+        <button id="btn-back-home" class="btn btn-ghost btn-sm">← Hauptmenü</button>
+        <div class="divider-v"></div>
+        <div class="ws-chip compact">
+          <span id="ws-dot" class="dot offline"></span>
+          <span id="ws-label">Offline</span>
+        </div>
+        <select id="studio-env-select" class="env-select" aria-label="Spielmodul wählen">
+          <option value="hide_and_seek">3D Hide &amp; Seek</option>
+          <option value="squid_game">Squid Morphologie</option>
+          <option value="board_chess">Schach Self-Play</option>
+          <option value="board_battleship">Schiffe versenken</option>
+        </select>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented-sm">
+          <button id="btn-mode-live" class="seg" title="Echtzeit Live-Ansicht">Live</button>
+          <button id="btn-mode-eco" class="seg eco" title="Ressourcen-Sparmodus (niedrige CPU-Last)">Eco</button>
+          <button id="btn-mode-turbo" class="seg turbo" title="Maximale Lerngeschwindigkeit">Turbo</button>
+          <button id="btn-mode-pause" class="seg" title="Pausieren">Pause</button>
+        </div>
+        <button id="btn-eval-mode" class="btn btn-ghost btn-sm" title="KI ohne Explorations-Rauschen testen (Greedy)">Test-Modus</button>
+        <button id="btn-step-once" class="btn btn-ghost btn-sm" title="Einzelschritt">+1</button>
+        <div class="speed-pill" title="Simulationsgeschwindigkeit">
+          <input id="speed-slider" type="range" min="0.1" max="10" step="0.1" value="1.0" aria-label="Geschwindigkeit" />
+          <span id="speed-label">1.0×</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-toggle-rays" class="btn btn-ghost btn-sm active" title="Sensor-Raycasts">Rays</button>
+        <button id="btn-reset-ep" class="btn btn-ghost btn-sm" title="Episode neu starten">Reset</button>
+        <button id="btn-quick-save" class="btn btn-primary btn-sm">Speichern</button>
+        <button id="btn-toggle-dock" class="btn btn-ghost btn-sm active" title="Seitenpanel ein-/ausklappen">Panel</button>
+      </div>
+    </header>
+
+    <div id="studio-body" class="studio-body">
+
+      <section class="viewport-stage">
+        <div class="viewport-overlay-top">
+          <div class="ov-group">
+            <span id="phase-badge" class="glass-badge accent">INIT</span>
+            <span id="ep-step-badge" class="glass-badge">Ep 0 · 0/0</span>
+            <span id="mode-indicator" class="glass-badge">IDLE</span>
+          </div>
+          <div class="ov-group">
+            <span class="glass-metric">Steps <b id="kpi-steps">0</b></span>
+            <span class="glass-metric">Ep <b id="kpi-episodes">0</b></span>
+            <span class="glass-metric">SPS <b id="kpi-sps" class="c-cyan">0</b></span>
+            <span class="glass-metric">ØR <b id="kpi-reward" class="c-green">0.00</b></span>
+            <span class="glass-metric" id="kpi-sys">CPU --%</span>
+            <button id="btn-cam-reset" class="glass-btn" title="Kamera zurücksetzen (R)">↺ Cam</button>
+          </div>
+        </div>
+
+        <div class="viewport-frame">
+          <div id="viewport-3d" class="viewport active"></div>
+          <canvas id="viewport-2d" class="viewport hidden"></canvas>
+          <div id="viewport-fallback" class="viewport-fallback hidden"></div>
+        </div>
+
+        <div class="viewport-overlay-bottom">
+          <div id="agent-hud-strip" class="agent-strip"></div>
+          <div class="log-glass">
+            <div class="log-head">Live-Events</div>
+            <div id="event-log" class="log-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside id="studio-dock" class="studio-dock">
+        <div class="dock-tabs" id="tabs-bar">
+          <button class="dock-tab active" data-tab="analytics">Kurven</button>
+          <button class="dock-tab" data-tab="leaderboard">Elo</button>
+          <button class="dock-tab" data-tab="morphology">Körper</button>
+          <button class="dock-tab" data-tab="scenario">Szenario</button>
+          <button class="dock-tab" data-tab="checkpoints">Saves</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-analytics">
+          <div class="chart-box">
+            <div class="chart-head"><span>Reward-Kurve</span><span id="lbl-reward-last" class="mono">—</span></div>
+            <canvas id="chart-reward" class="chart-canvas"></canvas>
+          </div>
+          <div class="chart-box">
+            <div class="chart-head"><span>Episodenlänge</span><span id="lbl-len-last" class="mono">—</span></div>
+            <canvas id="chart-length" class="chart-canvas"></canvas>
+          </div>
+          <div class="chart-box">
+            <div class="chart-head"><span>Loss &amp; Entropie</span><span id="lbl-loss-last" class="mono">—</span></div>
+            <canvas id="chart-loss" class="chart-canvas"></canvas>
+          </div>
+          <div class="chart-box">
+            <div class="chart-head"><span>Elo-Entwicklung</span><span id="lbl-elo-last" class="mono">—</span></div>
+            <canvas id="chart-elo" class="chart-canvas"></canvas>
+          </div>
+          <div class="mini-kpi-row">
+            <span>EPS <b id="kpi-eps">0.00</b></span>
+            <span>ØLen <b id="kpi-eplen">0</b></span>
+            <span>HoF <b id="kpi-hof">0</b></span>
+          </div>
+          <div id="analytics-latest" class="meta-grid"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-leaderboard">
+          <div class="toolbar">
+            <select id="lb-filter-env" class="field" aria-label="Modul filtern">
+              <option value="">Alle Module</option>
+              <option value="hide_and_seek">Hide &amp; Seek</option>
+              <option value="squid_game">Squid Game</option>
+              <option value="board_chess">Schach</option>
+              <option value="board_battleship">Schiffe versenken</option>
+            </select>
+            <select id="lb-sort" class="field" aria-label="Sortierung">
+              <option value="elo_rating">Elo</option>
+              <option value="win_rate">Win-Rate</option>
+              <option value="avg_survival_steps">Überleben</option>
+              <option value="best_episode_reward">Best Reward</option>
+              <option value="generation">Generation</option>
+            </select>
+            <button id="lb-refresh" class="btn btn-ghost btn-sm" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
+          </div>
+          <div class="scroll-box">
+            <table class="clean-table compact">
+              <thead><tr><th>#</th><th>Agent</th><th>Elo</th><th>Win%</th><th>N</th><th>G</th></tr></thead>
+              <tbody id="lb-body"></tbody>
+            </table>
+          </div>
+          <h4 class="mini-head">Hall of Fame</h4>
+          <div id="hof-body" class="stack-list"></div>
+          <h4 class="mini-head">Letzte Matches</h4>
+          <div id="matches-body" class="stack-list"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-morphology">
+          <div class="toolbar">
+            <select id="morph-agent-select" class="field" aria-label="Agent wählen"></select>
+            <button id="morph-btn-random" class="btn btn-ghost btn-sm">Zufall</button>
+            <button id="morph-btn-mutate" class="btn btn-soft btn-sm">Mutieren</button>
+          </div>
+          <div id="morph-cards" class="morph-grid"></div>
+          <label class="micro-label" for="morph-dna-editor">Körper-DNA (JSON)</label>
+          <textarea id="morph-dna-editor" class="code-box" spellcheck="false"></textarea>
+          <div class="toolbar end">
+            <button id="morph-btn-apply" class="btn btn-primary btn-sm">DNA anwenden</button>
+          </div>
+          <h4 class="mini-head">Gespeicherte Presets</h4>
+          <div id="morph-presets" class="stack-list"></div>
+        </div>
+
+        <div class="tab-pane" id="tab-scenario">
+          <div id="scenario-form" class="scenario-form"></div>
+          <div class="toolbar end">
+            <button id="scenario-btn-apply" class="btn btn-soft btn-sm">Anwenden</button>
+            <button id="scenario-btn-save" class="btn btn-primary btn-sm">Speichern &amp; Anwenden</button>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-checkpoints">
+          <div class="save-card">
+            <input id="ckpt-tag" class="field" type="text" placeholder="Checkpoint-Name (z. B. schach_v2)" />
+            <input id="ckpt-notes" class="field" type="text" placeholder="Notiz (optional)" />
+            <div class="toolbar between">
+              <label class="check-row"><input id="ckpt-pin-new" type="checkbox" /> Pinnen</label>
+              <button id="ckpt-btn-save" class="btn btn-primary btn-sm">Jetzt speichern</button>
+            </div>
+          </div>
+          <div id="storage-stats" class="storage-strip"></div>
+          <div id="ckpt-body" class="stack-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+﻿{
+  "env_name": "board_chess",
+  "scenario_name": "Self-Play Chess Arena",
+  "game_type": "chess",
+  "max_moves": 120,
+  "board_size": 10,
+  "fleet_sizes": [5, 4, 3, 3, 2],
+  "self_play_league_prob": 0.35,
+  "illegal_move_penalty": -0.5,
+  "draw_penalty": -0.45,
+  "observation_history_len": 1,
+  "rewards": {
+    "win": 5.0,
+    "loss": -5.0,
+    "draw": 0.0,
+    "basic_shaping": 1.0,
+    "check_bonus": 0.08,
+    "capture_scale": 0.14,
+    "repetition_penalty": -0.08,
+    "hit": 0.40,
+    "sink": 1.00,
+    "miss": -0.02,
+    "step_penalty": -0.01
+  }
+}

@@ -1,0 +1,402 @@
+﻿{
+    "env_name":  "squid_game",
+    "scenario_name":  "Morphology Arena - Red Light Green Light",
+    "challenge_mode":  "red_light_green_light",
+    "num_agents":  4,
+    "arena_length":  24.0,
+    "arena_width":  10.0,
+    "max_steps":  280,
+    "physics_timestep":  0.01,
+    "frame_skip":  4,
+    "action_scale":  1.0,
+    "bridge_segments":  8,
+    "red_light_min_steps":  28,
+    "red_light_max_steps":  60,
+    "green_light_min_steps":  40,
+    "green_light_max_steps":  85,
+    "shrink_start_ratio":  0.25,
+    "shrink_rate":  0.012,
+    "num_rays":  16,
+    "ray_max_dist":  12.0,
+    "enable_morphology_evolution":  true,
+    "mutation_rate":  0.2,
+    "morphologies":  [
+                         {
+                             "dna_id":  "biped_alpha",
+                             "name":  "Biped Runner",
+                             "torso_size":  [
+                                                0.22,
+                                                0.16,
+                                                0.26
+                                            ],
+                             "torso_mass":  6.0,
+                             "color":  [
+                                           0.18,
+                                           0.82,
+                                           0.65,
+                                           1.0
+                                       ],
+                             "symmetry":  true,
+                             "limbs":  [
+                                           {
+                                               "limb_id":  "hip_l",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     0.0,
+                                                                     0.15,
+                                                                     -0.22
+                                                                 ],
+                                               "length":  0.42,
+                                               "radius":  0.06,
+                                               "mass":  1.6,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  48.0,
+                                               "damping":  1.5,
+                                               "mirror_pair":  true
+                                           },
+                                           {
+                                               "limb_id":  "shin_l",
+                                               "parent_id":  "hip_l",
+                                               "attach_offset":  [
+                                                                     0.0,
+                                                                     0.0,
+                                                                     -0.42
+                                                                 ],
+                                               "length":  0.38,
+                                               "radius":  0.048,
+                                               "mass":  1.0,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.6,
+                                                                   0.3
+                                                               ],
+                                               "max_torque":  38.0,
+                                               "damping":  1.2,
+                                               "mirror_pair":  true
+                                           }
+                                       ]
+                         },
+                         {
+                             "dna_id":  "quad_strider",
+                             "name":  "Quadruped Strider",
+                             "torso_size":  [
+                                                0.36,
+                                                0.22,
+                                                0.14
+                                            ],
+                             "torso_mass":  7.5,
+                             "color":  [
+                                           0.32,
+                                           0.56,
+                                           0.96,
+                                           1.0
+                                       ],
+                             "symmetry":  true,
+                             "limbs":  [
+                                           {
+                                               "limb_id":  "fl_upper",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     0.26,
+                                                                     0.2,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.32,
+                                               "radius":  0.052,
+                                               "mass":  1.1,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.1,
+                                                                   1.1
+                                                               ],
+                                               "max_torque":  42.0,
+                                               "damping":  1.4,
+                                               "mirror_pair":  true
+                                           },
+                                           {
+                                               "limb_id":  "fl_lower",
+                                               "parent_id":  "fl_upper",
+                                               "attach_offset":  [
+                                                                     0.0,
+                                                                     0.0,
+                                                                     -0.32
+                                                                 ],
+                                               "length":  0.30,
+                                               "radius":  0.042,
+                                               "mass":  0.8,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.4,
+                                                                   0.6
+                                                               ],
+                                               "max_torque":  32.0,
+                                               "damping":  1.1,
+                                               "mirror_pair":  true
+                                           },
+                                           {
+                                               "limb_id":  "bl_upper",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     -0.26,
+                                                                     0.2,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.32,
+                                               "radius":  0.052,
+                                               "mass":  1.1,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.1,
+                                                                   1.1
+                                                               ],
+                                               "max_torque":  42.0,
+                                               "damping":  1.4,
+                                               "mirror_pair":  true
+                                           },
+                                           {
+                                               "limb_id":  "bl_lower",
+                                               "parent_id":  "bl_upper",
+                                               "attach_offset":  [
+                                                                     0.0,
+                                                                     0.0,
+                                                                     -0.32
+                                                                 ],
+                                               "length":  0.30,
+                                               "radius":  0.042,
+                                               "mass":  0.8,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.4,
+                                                                   0.6
+                                                               ],
+                                               "max_torque":  32.0,
+                                               "damping":  1.1,
+                                               "mirror_pair":  true
+                                           }
+                                       ]
+                         },
+                         {
+                             "dna_id":  "asym_hopper",
+                             "name":  "Asymmetric Tri-Crawler",
+                             "torso_size":  [
+                                                0.28,
+                                                0.20,
+                                                0.16
+                                            ],
+                             "torso_mass":  5.5,
+                             "color":  [
+                                           0.95,
+                                           0.56,
+                                           0.18,
+                                           1.0
+                                       ],
+                             "symmetry":  false,
+                             "limbs":  [
+                                           {
+                                               "limb_id":  "front_paddle",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     0.25,
+                                                                     0.0,
+                                                                     -0.02
+                                                                 ],
+                                               "length":  0.40,
+                                               "radius":  0.055,
+                                               "mass":  1.3,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.3,
+                                                                   1.3
+                                                               ],
+                                               "max_torque":  46.0,
+                                               "damping":  1.3,
+                                               "mirror_pair":  false
+                                           },
+                                           {
+                                               "limb_id":  "rear_left",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     -0.20,
+                                                                     0.20,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.36,
+                                               "radius":  0.048,
+                                               "mass":  1.0,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  38.0,
+                                               "damping":  1.1,
+                                               "mirror_pair":  false
+                                           },
+                                           {
+                                               "limb_id":  "rear_right_big",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     -0.20,
+                                                                     -0.22,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.50,
+                                               "radius":  0.062,
+                                               "mass":  1.5,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  55.0,
+                                               "damping":  1.5,
+                                               "mirror_pair":  false
+                                           }
+                                       ]
+                         },
+                         {
+                             "dna_id":  "tripod_walker",
+                             "name":  "Radial Tripod",
+                             "torso_size":  [
+                                                0.24,
+                                                0.24,
+                                                0.16
+                                            ],
+                             "torso_mass":  6.2,
+                             "color":  [
+                                           0.88,
+                                           0.28,
+                                           0.62,
+                                           1.0
+                                       ],
+                             "symmetry":  false,
+                             "limbs":  [
+                                           {
+                                               "limb_id":  "leg_0",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     0.22,
+                                                                     0.0,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.42,
+                                               "radius":  0.05,
+                                               "mass":  1.1,
+                                               "joint_axis":  [
+                                                                  0.0,
+                                                                  1.0,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  45.0,
+                                               "damping":  1.2,
+                                               "mirror_pair":  false
+                                           },
+                                           {
+                                               "limb_id":  "leg_1",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     -0.14,
+                                                                     0.20,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.42,
+                                               "radius":  0.05,
+                                               "mass":  1.1,
+                                               "joint_axis":  [
+                                                                  0.866,
+                                                                  0.5,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  45.0,
+                                               "damping":  1.2,
+                                               "mirror_pair":  false
+                                           },
+                                           {
+                                               "limb_id":  "leg_2",
+                                               "parent_id":  "torso",
+                                               "attach_offset":  [
+                                                                     -0.14,
+                                                                     -0.20,
+                                                                     -0.04
+                                                                 ],
+                                               "length":  0.42,
+                                               "radius":  0.05,
+                                               "mass":  1.1,
+                                               "joint_axis":  [
+                                                                  -0.866,
+                                                                  0.5,
+                                                                  0.0
+                                                              ],
+                                               "joint_range":  [
+                                                                   -1.2,
+                                                                   1.2
+                                                               ],
+                                               "max_torque":  45.0,
+                                               "damping":  1.2,
+                                               "mirror_pair":  false
+                                           }
+                                       ]
+                         }
+                     ],
+    "rewards":  {
+                    "progress_weight":  3.2,
+                    "survival_per_step":  0.005,
+                    "arena_survival_per_step":  0.08,
+                    "finish_bonus":  20,
+                    "elimination_penalty":  -6,
+                    "energy_penalty":  -0.008,
+                    "smoothness_penalty":  -0.006,
+                    "upright_bonus":  0.015,
+                    "green_idle_penalty":  -0.025,
+                    "red_light_hold_bonus":  0.07,
+                    "red_light_move_penalty":  -4
+                }
+}
