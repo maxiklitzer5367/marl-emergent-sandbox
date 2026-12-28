@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import weakref
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import mujoco
@@ -22,22 +23,20 @@ _CAT_MOVABLE = 1
 _CAT_RAMP = 2
 _CAT_AGENT = 3
 _CAT_NAMES = ("static", "movable", "ramp", "agent")
-_MODEL_CAT_CACHE: Dict[Tuple[int, int, int], List[int]] = {}
+# Collision-free cache keyed by the live MjModel object (auto-evicted on GC).
+# Never key by id(obj) alone because Python reuses addresses after _rebuild_world().
+_MODEL_CAT_CACHE: "weakref.WeakKeyDictionary[Any, Tuple[int, Dict[str, Dict[str, Any]], List[int]]]" = (
+    weakref.WeakKeyDictionary()
+)
 
 
-def _get_geom_cat_table(
+def _build_geom_cat_table(
     model: mujoco.MjModel,
     geom_meta: Dict[str, Dict[str, Any]],
 ) -> List[int]:
-    """Builds/caches geom_id -> category_code mapping to avoid C-string lookups per ray."""
-    key = (id(model), int(model.ngeom), id(geom_meta))
-    cached = _MODEL_CAT_CACHE.get(key)
-    if cached is not None:
-        return cached
-    if len(_MODEL_CAT_CACHE) > 32:
-        _MODEL_CAT_CACHE.clear()
-    table = [_CAT_STATIC] * int(model.ngeom)
-    for gid in range(int(model.ngeom)):
+    ngeom = int(model.ngeom)
+    table = [_CAT_STATIC] * ngeom
+    for gid in range(ngeom):
         g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, gid)
         meta = geom_meta.get(g_name)
         if not meta:
@@ -49,8 +48,25 @@ def _get_geom_cat_table(
             table[gid] = _CAT_RAMP
         elif cat in ("agent", "limb"):
             table[gid] = _CAT_AGENT
-    _MODEL_CAT_CACHE[key] = table
     return table
+
+
+def _get_geom_cat_table(
+    model: mujoco.MjModel,
+    geom_meta: Dict[str, Dict[str, Any]],
+) -> List[int]:
+    """Returns a collision-free geom_id -> category_code mapping without C-string lookups per ray."""
+    ngeom = int(model.ngeom)
+    try:
+        cached = _MODEL_CAT_CACHE.get(model)
+        if cached is not None and cached[0] == ngeom and cached[1] is geom_meta:
+            return cached[2]
+        table = _build_geom_cat_table(model, geom_meta)
+        _MODEL_CAT_CACHE[model] = (ngeom, geom_meta, table)
+        return table
+    except TypeError:
+        # C-extension MjModel builds that do not support weak references fall back safely.
+        return _build_geom_cat_table(model, geom_meta)
 
 
 _GEOM_TYPE_MAP = {

@@ -1,4 +1,4 @@
-﻿"""Pydantic v2 configuration schemas, deep merge, validation and live reload."""
+"""Pydantic v2 configuration schemas, deep merge, validation and live reload."""
 
 from __future__ import annotations
 
@@ -326,6 +326,9 @@ class ConfigManager:
         bs_cfg["scenario_name"] = "Self-Play Battleship Arena"
         bs_cfg["game_type"] = "battleship"
         bs_cfg["max_moves"] = 200
+        bs_custom_path = self.configs_dir / "battleship_custom.json"
+        if bs_custom_path.exists():
+            bs_cfg = deep_merge_dicts(bs_cfg, read_json(bs_custom_path))
         self.scenario_cfgs["board_battleship"] = BoardGameConfig.model_validate(bs_cfg).model_dump()
 
     def _apply_env_overrides(self, raw: Dict[str, Any]) -> Dict[str, Any]:
