@@ -1,4 +1,4 @@
-﻿"""MARL environment plugin contract, zero-cheating validator and dynamic registry."""
+"""MARL environment plugin contract, observation validator and dynamic registry."""
 
 from __future__ import annotations
 
@@ -142,17 +142,21 @@ class MARLEnvironment(ABC):
         """Override in morphology-based environments to hot-swap agent body DNA."""
         raise NotImplementedError(f"{self.ENV_NAME} does not support dynamic morphology editing.")
 
-    def validate_zero_cheating_contract(self, obs_dict: Optional[Dict[str, AgentObservation]] = None) -> None:
-        """Verifies all sensor specs exclude forbidden scripted hint tags and hold finite data."""
+    def validate_observations(self, obs_dict: Optional[Dict[str, AgentObservation]] = None) -> None:
+        """Verifies all sensor specs exclude forbidden tags and hold finite data."""
         for aid in self.get_agent_descriptors():
             spec = self.get_obs_spec(aid)
             bad = FORBIDDEN_CHEAT_TAGS.intersection(t.lower() for t in spec.sensor_tags)
             if bad:
                 raise RuntimeError(
-                    f"Zero-Cheating violation in {self.ENV_NAME}/{aid}: forbidden tags {sorted(bad)}"
+                    f"Observation contract violation in {self.ENV_NAME}/{aid}: forbidden tags {sorted(bad)}"
                 )
             if obs_dict is not None and aid in obs_dict:
                 spec.validate_obs(obs_dict[aid])
+
+    def validate_zero_cheating_contract(self, obs_dict: Optional[Dict[str, AgentObservation]] = None) -> None:
+        """Backward-compatible alias for validate_observations."""
+        self.validate_observations(obs_dict)
 
     def close(self) -> None:
         """Releases native resources (MuJoCo buffers, handles, etc.)."""

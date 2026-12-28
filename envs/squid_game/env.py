@@ -1,4 +1,4 @@
-"""Custom Squid Game & Morphology MARL Environment (MuJoCo, Zero-Cheating)."""
+"""Custom Squid Game & Morphology MARL Environment (MuJoCo)."""
 
 from __future__ import annotations
 

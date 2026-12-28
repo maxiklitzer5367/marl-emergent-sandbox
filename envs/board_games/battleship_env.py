@@ -1,4 +1,4 @@
-"""Fast Partial-Observability Self-Play Battleship environment (Zero-Cheating belief planes)."""
+"""Fast Partial-Observability Self-Play Battleship environment (belief planes)."""
 
 from __future__ import annotations
 

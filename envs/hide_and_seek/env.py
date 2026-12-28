@@ -1,4 +1,4 @@
-"""3D Physics Hide & Seek MARL Environment (Fast Lazy-Rays, Clean Zero-Cheating Rewards)."""
+"""3D Physics Hide & Seek MARL Environment (Fast Lazy-Rays, Intrinsic Exploration Rewards)."""
 
 from __future__ import annotations
 
