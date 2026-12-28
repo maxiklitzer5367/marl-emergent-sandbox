@@ -145,18 +145,38 @@ def cast_ray_fan(
     else:
         angles = yaw + np.linspace(-0.5 * fov_rad, 0.5 * fov_rad, num_rays)
 
-    orig_f64 = np.asarray(origin, dtype=np.float64)
+    orig_f64 = np.ascontiguousarray(origin, dtype=np.float64).reshape(3)
+    direction = np.zeros(3, dtype=np.float64)
+    geomid_out = np.array([-1], dtype=np.int32)
+    inv_max_dist = 1.0 / max(1e-4, max_dist)
+    body_exc = int(body_exclude)
+
     for i, ang in enumerate(angles):
-        direction = np.array([math.cos(ang), math.sin(ang), 0.0], dtype=np.float64)
-        dist, hit_gid = cast_single_ray(
-            model,
-            data,
-            orig_f64,
-            direction,
-            max_dist=max_dist,
-            body_exclude=body_exclude,
+        ca = math.cos(float(ang))
+        sa = math.sin(float(ang))
+        direction[0] = ca
+        direction[1] = sa
+        direction[2] = 0.0
+        geomid_out[0] = -1
+        dist = float(
+            mujoco.mj_ray(
+                model,
+                data,
+                orig_f64,
+                direction,
+                RAYCAST_GEOM_GROUPS,
+                1,
+                body_exc,
+                geomid_out,
+            )
         )
-        feats[i, 0] = float(dist / max(1e-4, max_dist))
+        if dist < 0.0 or dist > max_dist:
+            dist = max_dist
+            hit_gid = -1
+        else:
+            hit_gid = int(geomid_out[0])
+
+        feats[i, 0] = float(dist * inv_max_dist)
         hit_type = "none"
         if hit_gid >= 0:
             g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, hit_gid)
@@ -171,12 +191,15 @@ def cast_ray_fan(
                 feats[i, 3] = 1.0
 
         if record_visual:
-            hit_pos = orig_f64 + direction * dist
             visual_rays.append(
                 RenderRay(
                     agent_id=agent_id,
                     origin=(float(orig_f64[0]), float(orig_f64[1]), float(orig_f64[2])),
-                    hit_pos=(float(hit_pos[0]), float(hit_pos[1]), float(hit_pos[2])),
+                    hit_pos=(
+                        float(orig_f64[0] + ca * dist),
+                        float(orig_f64[1] + sa * dist),
+                        float(orig_f64[2]),
+                    ),
                     hit_type=hit_type,
                     distance=float(dist),
                     max_distance=float(max_dist),
