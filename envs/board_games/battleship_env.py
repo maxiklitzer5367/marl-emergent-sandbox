@@ -342,7 +342,7 @@ class BattleshipEnv(MARLEnvironment):
                 self._winner = "p1"
             else:
                 self._winner = "draw"
-        else:
+        elif outcome == "miss":
             self._turn = defender
 
         self._cum_rewards["p0"] += rewards["p0"]

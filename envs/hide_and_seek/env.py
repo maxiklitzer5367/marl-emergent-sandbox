@@ -214,8 +214,8 @@ class HideAndSeekEnv(MARLEnvironment):
             self.data.qpos[adr + 3 : adr + 7] = yaw_to_quat(yaw)
             self.data.qvel[vadr + 3] = 0.0
             self.data.qvel[vadr + 4] = 0.0
-            if self.data.qpos[adr + 2] < 0.42:
-                self.data.qpos[adr + 2] = 0.48
+            if self.data.qpos[adr + 2] < 0.55:
+                self.data.qpos[adr + 2] = 0.585
                 if self.data.qvel[vadr + 2] < 0.0:
                     self.data.qvel[vadr + 2] = 0.0
 
