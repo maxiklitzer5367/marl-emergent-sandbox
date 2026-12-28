@@ -16,6 +16,43 @@ from core.types import RenderGeom, RenderRay
 #   2 = visual-only markers (finish lines, lock halos - excluded from raycasts)
 RAYCAST_GEOM_GROUPS = np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8)
 
+# Lightweight integer category codes for zero-allocation raycast classification
+_CAT_STATIC = 0
+_CAT_MOVABLE = 1
+_CAT_RAMP = 2
+_CAT_AGENT = 3
+_CAT_NAMES = ("static", "movable", "ramp", "agent")
+_MODEL_CAT_CACHE: Dict[Tuple[int, int, int], List[int]] = {}
+
+
+def _get_geom_cat_table(
+    model: mujoco.MjModel,
+    geom_meta: Dict[str, Dict[str, Any]],
+) -> List[int]:
+    """Builds/caches geom_id -> category_code mapping to avoid C-string lookups per ray."""
+    key = (id(model), int(model.ngeom), id(geom_meta))
+    cached = _MODEL_CAT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    if len(_MODEL_CAT_CACHE) > 32:
+        _MODEL_CAT_CACHE.clear()
+    table = [_CAT_STATIC] * int(model.ngeom)
+    for gid in range(int(model.ngeom)):
+        g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, gid)
+        meta = geom_meta.get(g_name)
+        if not meta:
+            continue
+        cat = str(meta.get("category", "static"))
+        if meta.get("is_dynamic", False) and cat in ("movable", "box"):
+            table[gid] = _CAT_MOVABLE
+        elif cat == "ramp":
+            table[gid] = _CAT_RAMP
+        elif cat in ("agent", "limb"):
+            table[gid] = _CAT_AGENT
+    _MODEL_CAT_CACHE[key] = table
+    return table
+
+
 _GEOM_TYPE_MAP = {
     int(mujoco.mjtGeom.mjGEOM_PLANE): "plane",
     int(mujoco.mjtGeom.mjGEOM_SPHERE): "sphere",
@@ -150,6 +187,8 @@ def cast_ray_fan(
     geomid_out = np.array([-1], dtype=np.int32)
     inv_max_dist = 1.0 / max(1e-4, max_dist)
     body_exc = int(body_exclude)
+    cat_table = _get_geom_cat_table(model, geom_meta)
+    n_table = len(cat_table)
 
     for i, ang in enumerate(angles):
         ca = math.cos(float(ang))
@@ -178,16 +217,14 @@ def cast_ray_fan(
 
         feats[i, 0] = float(dist * inv_max_dist)
         hit_type = "none"
-        if hit_gid >= 0:
-            g_name = mj_id_to_name(model, mujoco.mjtObj.mjOBJ_GEOM, hit_gid)
-            meta = geom_meta.get(g_name, {})
-            cat = str(meta.get("category", "static"))
-            hit_type = cat
-            if meta.get("is_dynamic", False) and cat in ("movable", "box"):
+        if 0 <= hit_gid < n_table:
+            code = cat_table[hit_gid]
+            hit_type = _CAT_NAMES[code]
+            if code == _CAT_MOVABLE:
                 feats[i, 1] = 1.0
-            elif cat == "ramp":
+            elif code == _CAT_RAMP:
                 feats[i, 2] = 1.0
-            elif cat in ("agent", "limb"):
+            elif code == _CAT_AGENT:
                 feats[i, 3] = 1.0
 
         if record_visual:
