@@ -39,6 +39,17 @@ class WebSocketManager:
         except Exception:
             return False
 
+    async def send_json(self, ws: WebSocket, message_type: str, data: Dict[str, Any]) -> bool:
+        payload = json.dumps(
+            {"type": message_type, "data": to_json_compatible(data)},
+            separators=(",", ":"),
+        )
+        ok = await self._send_one(ws, payload)
+        if not ok:
+            async with self._lock:
+                self._connections.discard(ws)
+        return ok
+
     async def broadcast_json(self, message_type: str, data: Dict[str, Any]) -> int:
         async with self._lock:
             targets = list(self._connections)
