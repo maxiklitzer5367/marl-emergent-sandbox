@@ -1,6 +1,6 @@
-﻿# MARL Emergent Sandbox
+# MARL Emergent Sandbox
 
-Modulare Multi-Agent Reinforcement Learning (MARL) Sandbox mit MuJoCo-Physik, Zero-Cheating-Vertrag und FastAPI/Three.js Dashboard.
+Modulare Multi-Agent Reinforcement Learning (MARL) Sandbox mit MuJoCo-Physik und FastAPI/Three.js Dashboard.
 
 ## Tech-Stack
 - Python 3.12 | PyTorch (CPU/CUDA) | MuJoCo 4.2 | python-chess

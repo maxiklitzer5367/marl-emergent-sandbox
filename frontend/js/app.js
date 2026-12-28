@@ -275,7 +275,6 @@ class StudioApp {
               </div>
               <div class="tag-row">
                 <span class="tag">${esc(meta.cat)}</span>
-                <span class="tag zc">✓ Zero-Cheating</span>
                 <span class="tag">${m.checkpoints_count} Saves</span>
                 ${m.is_active ? `<span class="tag active">● Geladen</span>` : ""}
               </div>

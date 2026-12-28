@@ -252,9 +252,9 @@ export class Renderer2D {
       ctx.fill(); ctx.stroke();
 
       ctx.textAlign = "left";
-      ctx.fillStyle = "#6ee7b7";
+      ctx.fillStyle = "#94a3b8";
       ctx.font = `700 10px "Cascadia Code", monospace`;
-      ctx.fillText("✓ ZERO-CHEATING · FIDE", sx, sy + 8);
+      ctx.fillText("SCHACH · FIDE", sx, sy + 8);
 
       sy += 30;
       ctx.fillStyle = "#f1f5f9";
